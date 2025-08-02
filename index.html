@@ -1,0 +1,1164 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  BookCheck,
+  ChevronsUpDown,
+  Link as LinkIcon,
+  TestTube2,
+  Droplets,
+  Wind,
+  Building,
+  School,
+  Beef,
+  Pyramid,
+  ShieldCheck,
+  FlaskConical,
+  Trees,
+  Footprints,
+  Radiation,
+  Users,
+  Utensils
+} from 'lucide-react';
+
+// --- Data Structure ---
+// Podaci su organizovani u nizu objekata radi lakšeg renderovanja.
+// Dodati su "category" i "icon" kako bi se pitanja vizuelno grupisala.
+const faqData = [
+  {
+    id: 1,
+    question: "Koliko aktivnog hlora sadrži hloramin?",
+    answer: "Odgovor: 25%.",
+    factCheck: "Podatak je tačan. Hloramin-T, koji se često koristi za dezinfekciju, je organsko jedinjenje koje sadrži približno 25% aktivnog (raspoloživog) hlora.",
+    sources: [
+      "Institut za javno zdravlje Vojvodine, preporuke za dezinfekciju.",
+      "Tehnološki fakultet u Novom Sadu, materijali o obradi vode.",
+      "Hemijski priručnici i specifikacije proizvoda za Hloramin T."
+    ],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 2,
+    question: "Koliko je aktivnog hlora potrebno za dezinfekciju 1 L vode?",
+    answer: "Odgovor: 1 mg za normalnu hlorinaciju, odnosno 2-5-10 mg za hiperhlorinaciju.",
+    factCheck: "Podatak je uglavnom tačan i u skladu sa praksom.",
+    sources: [
+      "Pravilnik o higijenskoj ispravnosti vode za piće (Sl. list SRJ, br. 42/98 i 44/99).",
+      "Institut za javno zdravlje Srbije \"Dr Milan Jovanović Batut\", uputstva za sanaciju bunara.",
+      "Svetska zdravstvena organizacija (WHO), \"Guidelines for Drinking-water Quality\"."
+    ],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 3,
+    question: "Koliko ima zona sanitarne zaštite?",
+    answer: "Odgovor: 3. Definisane su tri zone: I (neposredna zaštita), II (uža zona) i III (šira zona).",
+    factCheck: "Podatak je tačan.",
+    sources: [
+      "Zakon o vodama Republike Srbije (Sl. glasnik RS, br. 30/2010, 95/2018).",
+      "Republička direkcija za vode, podzakonski akti.",
+      "Javna vodoprivredna preduzeća (npr. \"Vode Vojvodine\")."
+    ],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 4,
+    question: "Koji su nivoi (zone) kontrole kvaliteta vode?",
+    answer: "Odgovor: A, B, C, D.",
+    factCheck: "Ovaj podatak je verovatno specifičan za interni kurikulum i ne odgovara zvaničnoj zakonskoj klasifikaciji u Srbiji.",
+    sources: [
+      "Pravilnik o higijenskoj ispravnosti vode za piće ne koristi ovu klasifikaciju.",
+      "Zakon o vodama klasifikuje vode po ekološkom statusu (klase I-V).",
+      "Stručna literatura govori o \"nivoima monitoringa\" (operativni, verifikacioni)."
+    ],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 5,
+    question: "Koliko mikroorganizama sme da bude u 100 mL prečišćene vode?",
+    answer: "Odgovor: Do 10 aerobnih mezofilnih bakterija u 1 ml, što znači do 1000 u 100 ml.",
+    factCheck: "Podatak je tačan za vodu iz javnih vodovoda.",
+    sources: [
+      "Pravilnik o higijenskoj ispravnosti vode za piće navodi <10 CFU/1 ml na 37°C.",
+      "Standardi za flaširanu vodu su stroži (<100 CFU/1ml na 22°C, <20 CFU/1ml na 37°C).",
+      "Preporuke Instituta za javno zdravlje Srbije \"Batut\"."
+    ],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 6,
+    question: "Kolika treba da bude relativna vlažnost vazduha u zatvorenoj prostoriji?",
+    answer: "Odgovor: 40-60%.",
+    factCheck: "Podatak je tačan. Ovo je opšteprihvaćen opseg za termalni komfor i zdravlje.",
+    sources: [
+      "Preporuke Svetske zdravstvene organizacije (WHO) za kvalitet vazduha.",
+      "ASHRAE standardi za klimatizaciju i ventilaciju.",
+      "Institut za medicinu rada Srbije, preporuke za zdravo radno okruženje."
+    ],
+    category: 'Vazduh',
+    icon: 'Wind'
+  },
+  {
+    id: 7,
+    question: "Šta je faktor dnevne osvetljenosti?",
+    answer: "Odgovor: Odnos između unutrašnje i spoljašnje osvetljenosti.",
+    factCheck: "Podatak je tačan. To je ključni fotometrijski pokazatelj kvaliteta prirodnog osvetljenja.",
+    sources: [
+      "Srpski standard SRPS U.C9.100.",
+      "Udžbenici iz oblasti arhitektonske fizike.",
+      "Softveri za simulaciju osvetljenja (npr. DIALux)."
+    ],
+    category: 'Urbanizam',
+    icon: 'School'
+  },
+  {
+    id: 8,
+    question: "Kolika je minimalna udaljenost škole i saobraćajnice?",
+    answer: "Odgovor: Najmanje 100m.",
+    factCheck: "Podatak je tačan i zasnovan na propisima radi zaštite od buke i zagađenja.",
+    sources: [
+      "Pravilnik o uslovima za rad ustanova osnovnog obrazovanja.",
+      "Urbanistički planovi gradova u Srbiji (GUP, PDR).",
+      "Studije o uticaju buke i aerozagađenja na zdravlje dece."
+    ],
+    category: 'Urbanizam',
+    icon: 'Building'
+  },
+  {
+    id: 9,
+    question: "Šta je pelagra?",
+    answer: "Odgovor: Bolest uzrokovana nedostatkom niacina (vitamin B3) u ishrani.",
+    factCheck: "Definicija pelagre, poznate i kao bolest '3D' (dermatitis, dijareja, demencija), je tačna.",
+    sources: [
+      "Medicinski fakulteti u Srbiji, udžbenici iz interne medicine.",
+      "Svetska zdravstvena organizacija (WHO), dokumentacija o avitaminozama."
+    ],
+    category: 'Ishrana',
+    icon: 'Beef'
+  },
+  {
+    id: 10,
+    question: "Napisati piramidu ishrane u procentima?",
+    answer: "Odgovor: ŽITARICE: 40%, POVRĆE 20%, VOĆE 15%, MLEKO I PROIZVODI 10%, MESO, RIBA, JAJA 10%, MASTI I ŠEĆERI 5%.",
+    factCheck: "Ovo je jedan od popularnih modela, iako modernije preporuke koriste 'Tanjir pravilne ishrane'.",
+    sources: [
+      "Institut za javno zdravlje Srbije 'Batut', model 'Tanjira pravilne ishrane'."
+    ],
+    category: 'Ishrana',
+    icon: 'Pyramid'
+  },
+  {
+    id: 11,
+    question: "Šta je HACCP?",
+    answer: "Odgovor: Sistem analize rizika i kritičnih kontrolnih tačaka (Hazard Analysis Critical Control Points).",
+    factCheck: "Definicija je tačna. To je preventivni sistem za osiguranje bezbednosti hrane.",
+    sources: [
+      "Zakon o bezbednosti hrane Republike Srbije.",
+      "Codex Alimentarius Commission (FAO/WHO)."
+    ],
+    category: 'Ishrana',
+    icon: 'ShieldCheck'
+  },
+  {
+    id: 12,
+    question: "Koji su izvori hem gvožđa?",
+    answer: "Odgovor: Meso, iznutrice, riba.",
+    factCheck: "Tačno. Hem gvožđe se nalazi isključivo u namirnicama životinjskog porekla.",
+    sources: [
+      "Udžbenici iz nutricionizma i dijetetike."
+    ],
+    category: 'Ishrana',
+    icon: 'Beef'
+  },
+  {
+    id: 13,
+    question: "Koje su bazične ljudske potrebe?",
+    answer: "Bazične ljudske potrebe su fizička sigurnost i emocionalna sigurnost.",
+    factCheck: "Ovo su fundamentalne potrebe prema raznim teorijama, uključujući Maslovljevu hijerarhiju.",
+    sources: ["Teorija Maslovljeve hijerarhije potreba.", "Udžbenici iz psihologije."],
+    category: 'Urbanizam',
+    icon: 'Users'
+  },
+  {
+    id: 14,
+    question: "Koje osnovne zone razlikuju urbanizam i higijena naselja?",
+    answer: "Urbanizam i higijena naselja razlikuju sledeće zone: industrijsku, stambenu, administrativno kulturnu, komunalno privrednu, zonu saobraćaja i zonu zelenila.",
+    factCheck: "Ovo je tačna klasifikacija zona koja se koristi u urbanističkom planiranju.",
+    sources: ["Urbanistički planovi.", "Zakoni i pravilnici o uređenju prostora."],
+    category: 'Urbanizam',
+    icon: 'Building'
+  },
+  {
+    id: 15,
+    question: "Koji gasovi se ubrajaju u gasove sa efektom staklene bašte?",
+    answer: "Gasovi sa efektom staklene bašte su ugljendioksid, azotsuboksid, troposferski ozon, metan i hlorfluorougljenici.",
+    factCheck: "Ova lista odgovara glavnim gasovima sa efektom staklene bašte koje prepoznaju naučne organizacije.",
+    sources: ["Izveštaji IPCC (Međuvladinog panela o klimatskim promenama)."],
+    category: 'Vazduh',
+    icon: 'Wind'
+  },
+  {
+    id: 16,
+    question: "Navedi najmanje tri prirodna zagađivača vazduha.",
+    answer: "Neki od prirodnih zagađivača vazduha su prašina iz pustinja, vulkanski pepeo i morske soli.",
+    factCheck: "Ovo su uobičajeni primeri prirodnih zagađivača vazduha.",
+    sources: ["Udžbenici iz ekologije i zaštite životne sredine."],
+    category: 'Vazduh',
+    icon: 'Trees'
+  },
+  {
+    id: 17,
+    question: "Koji faktori utiču na formiranje sporednih proizvoda dezinfekcije hlorom?",
+    answer: "Na formiranje sporednih proizvoda dezinfekcije hlorom utiču pH vrednost vode, vreme kontakta vode sa hlorom i temperatura vode.",
+    factCheck: "Ovi faktori su ključni za procese dezinfekcije vode hlorom i nastanak nusprodukata.",
+    sources: ["Pravilnici o higijenskoj ispravnosti vode.", "Eksperimentalna istraživanja."],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 18,
+    question: "Navedi najmanje tri oboljenja koja nastaju usled čestičnih zagađujućih materija u vazduhu.",
+    answer: "Čestične zagađujuće materije u vazduhu doprinose nastanku oboljenja kao što su astma, HOBP i karcinom pluća.",
+    factCheck: "Ova oboljenja su naučno povezana sa izloženošću zagađenju vazduha česticama.",
+    sources: ["Izveštaji Svetske zdravstvene organizacije (WHO).", "Medicinski udžbenici."],
+    category: 'Vazduh',
+    icon: 'Wind'
+  },
+  {
+    id: 19,
+    question: "Šta se dešava ako koncentracija mangana u vodi za piće prekoračuje normalne vrednosti?",
+    answer: "Voda za piće je zdravstveno neispravna, ali ne sadrži opasnost i pored mogućeg izmenjenog ukusa.",
+    factCheck: "Mangan u većim koncentracijama utiče na organoleptička svojstva vode, ali obično nije opasan po zdravlje.",
+    sources: ["Pravilnik o higijenskoj ispravnosti vode za piće."],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 20,
+    question: "Koliko aktivnog hlora (po 1L vode) je potrebno za konačnu dezinfekciju vode javne cisterne, ako je utvrđeno da je rezidualni hlor 1.5?",
+    answer: "Potrebno je 2 mg aktivnog hlora po 1 litru vode.",
+    factCheck: "Ovo je standardna procedura za hiperhlorinaciju u javnim cisternama.",
+    sources: ["Preporuke za sanaciju bunara i rezervoara vode."],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 21,
+    question: "Koji su osnovni indikatori buke koji se koriste za procenu efekata na zdravlje ljudi?",
+    answer: "Osnovni indikatori buke su L_day, L_evening, L_night i L_den.",
+    factCheck: "Ovo su standardizovani indikatori buke koji se koriste u zakonodavstvu i merenjima.",
+    sources: ["Zakoni o zaštiti od buke.", "Standardi za merenje buke."],
+    category: 'Životna Sredina',
+    icon: 'Pyramid'
+  },
+  {
+    id: 22,
+    question: "Kojeg porekla je najveći deo jonizujućeg zračenja kojem je stanovništvo izloženo?",
+    answer: "Najveći deo jonizujućeg zračenja kojem je stanovništvo izloženo je prirodnog porekla.",
+    factCheck: "Najveći deo prosečne izloženosti zračenju potiče iz prirodnih izvora.",
+    sources: ["Izveštaji SZO i IAEA."],
+    category: 'Životna Sredina',
+    icon: 'Radiation'
+  },
+  {
+    id: 23,
+    question: "Koliki procenat globalne populacije danas živi u gradovima?",
+    answer: "Prema aktuelnim podacima, više od 50% populacije danas živi u gradovima.",
+    factCheck: "Ovaj podatak je tačan i predstavlja globalni trend urbanizacije.",
+    sources: ["Izveštaji UN-a i Svetske banke."],
+    category: 'Urbanizam',
+    icon: 'Building'
+  },
+  {
+    id: 24,
+    question: "Navedi najmanje 5 hemijskih opasnosti u vodi za piće.",
+    answer: "Neke od hemijskih opasnosti u vodi za piće su fluor, arsen, benzen, olovo, hrom, insekticidi i nitrati.",
+    factCheck: "Ovo su sve hemijski zagađivači koji mogu biti prisutni u vodi i štetni po zdravlje.",
+    sources: ["Pravilnik o higijenskoj ispravnosti vode za piće.", "WHO smernice za kvalitet vode."],
+    category: 'Voda',
+    icon: 'Droplets'
+  },
+  {
+    id: 25,
+    question: "Šta je neophodno poznavati za određivanje upadnog ugla dnevne svetlosti?",
+    answer: "Za određivanje upadnog ugla dnevne svetlosti, neophodno je poznavati udaljenost središnje tačke radne površine od prozora i visinu prozora.",
+    factCheck: "Ovi parametri su ključni za proračun upadnog ugla svetlosti u arhitekturi.",
+    sources: ["Udžbenici iz arhitektonske fizike."],
+    category: 'Urbanizam',
+    icon: 'School'
+  },
+  {
+    id: 26,
+    question: "Prema kojoj karakteristici se NE deli otpad?",
+    answer: "Otpad se ne deli prema jačini kontaminacije (jako kontaminiran, slabo kontaminiran, nekontaminiran).",
+    factCheck: "Otpad se obično klasifikuje po agregatnom stanju, poreklu ili opasnim karakteristikama, a ne po stepenu kontaminacije.",
+    sources: ["Zakon o upravljanju otpadom."],
+    category: 'Životna Sredina',
+    icon: 'Pyramid'
+  },
+  {
+    id: 27,
+    question: "U koju grupu činilaca, odgovornih za nastanak i prevenciju bolničkih infekcija, spada način kateterizacije i vreme zadržavanja katetera?",
+    answer: "Ovi faktori spadaju u grupu činilaca povezanih sa 'sredinom'.",
+    factCheck: "Način i trajanje kateterizacije su faktori sredine koji direktno utiču na rizik od bolničkih infekcija.",
+    sources: ["Udžbenici iz higijene i epidemiologije."],
+    category: 'Higijena',
+    icon: 'ShieldCheck'
+  },
+  {
+    id: 28,
+    question: "Da li je tvrdnja da je rizik štetni faktor, a hazard/opasnost verovatnoća da će nastati oštećenje zdravlja tačna?",
+    answer: "Tvrdnje su netačne. Rizik je verovatnoća da će se hazard ostvariti, dok je hazard (opasnost) sam štetni faktor.",
+    factCheck: "Ovo je standardna definicija rizika i hazarda u oblasti bezbednosti i zdravlja.",
+    sources: ["Metodologija procene rizika."],
+    category: 'Higijena',
+    icon: 'FlaskConical'
+  },
+  {
+    id: 29,
+    question: "Kolika treba da bude zastupljenost povrća prema piramidi ishrane?",
+    answer: "Prema modelu piramide ishrane, zastupljenost povrća bi trebalo da bude 20%.",
+    factCheck: "Ovo je uobičajen procenat zastupljenosti povrća u klasičnim modelima piramide ishrane.",
+    sources: ["Model piramide ishrane."],
+    category: 'Ishrana',
+    icon: 'Beef'
+  },
+  {
+    id: 30,
+    question: "Šta podrazumeva procena izloženosti stanovništva kao deo procene rizika?",
+    answer: "Procena izloženosti stanovništva podrazumeva monitoring životne sredine, prikupljanje i obradu epidemioloških podataka i ciljana istraživanja.",
+    factCheck: "Sve navedene aktivnosti su sastavni delovi procene izloženosti.",
+    sources: ["Priručnici za procenu rizika."],
+    category: 'Higijena',
+    icon: 'TestTube2'
+  },
+  {
+    id: 31,
+    question: "Šta podrazumeva termin 'wasting'?",
+    answer: "Termin 'wasting' podrazumeva da je detetova telesna masa suviše niska za njegovu telesnu visinu, kao rezultat akutne pothranjenosti.",
+    factCheck: "Ovo je definicija 'wasting' stanja, jednog od ključnih indikatora pothranjenosti kod dece.",
+    sources: ["Klasifikacija pothranjenosti SZO."],
+    category: 'Ishrana',
+    icon: 'Beef'
+  },
+  {
+    id: 32,
+    question: "Navedi predstavnike monosaharida, disaharida i polisaharida.",
+    answer: "Predstavnici monosaharida i disaharida su glukoza, fruktoza, saharoza i laktoza. Polisaharidi su skrob, dekstrin i celuloza.",
+    factCheck: "Ovo su tačni predstavnici navedenih grupa ugljenih hidrata.",
+    sources: ["Udžbenici iz hemije i biohemije."],
+    category: 'Ishrana',
+    icon: 'Utensils'
+  },
+  {
+    id: 33,
+    question: "Koje zaštitne materije spadaju u makroelemente?",
+    answer: "U makroelemente spadaju zaštitne materije čije su dnevne potrebe veće od 100 mg.",
+    factCheck: "Ovo je ispravna definicija makroelemenata u nutricionizmu.",
+    sources: ["Udžbenici iz nutricionizma."],
+    category: 'Ishrana',
+    icon: 'Beef'
+  },
+  {
+    id: 34,
+    question: "Koji mineral NE spada u grupu makroelemenata?",
+    answer: "Cink ne spada u grupu makroelemenata. Spada u grupu mikroelemenata.",
+    factCheck: "Cink je mineral u tragovima, a kalcijum, fosfor i natrijum su makroelementi.",
+    sources: ["Udžbenici iz biohemije."],
+    category: 'Ishrana',
+    icon: 'Beef'
+  },
+  {
+    id: 35,
+    question: "Koja od navedenih tačaka se NE koristi za merenje debljine kožnih nabora kod odraslih osoba?",
+    answer: "Tačka nad musculus quadriceps femoris ne koristi se za merenje debljine kožnih nabora.",
+    factCheck: "Merenje debljine kožnih nabora se obično vrši na bicepsu, tricepsu, nadlopatičnoj i suprailijačnoj tački.",
+    sources: ["Antropometrijski standardi."],
+    category: 'Ishrana',
+    icon: 'Footprints'
+  },
+  {
+    id: 36,
+    question: "Kolika je preporučena energetska vrednost školskog dopunskog obroka?",
+    answer: "Preporučena energetska vrednost školskog dopunskog obroka je 500 kcal.",
+    factCheck: "Ovo je preporučena vrednost koja osigurava adekvatan energetski unos za učenike.",
+    sources: ["Pravilnik o ishrani u školama."],
+    category: 'Ishrana',
+    icon: 'School'
+  },
+  {
+    id: 37,
+    question: "Šta se nalazi u vrhu piramide fizičke aktivnosti?",
+    answer: "U vrhu piramide fizičke aktivnosti se nalazi sedentaran način života (gledanje TV-a, igranje igrica, rad za računarom).",
+    factCheck: "Vrh piramide predstavlja aktivnosti koje treba svesti na minimum, dok su na dnu svakodnevne aktivnosti.",
+    sources: ["Modeli piramide fizičke aktivnosti."],
+    category: 'Ishrana',
+    icon: 'Pyramid'
+  },
+  {
+    id: 38,
+    question: "Šta podrazumeva pasterizacija namirnica?",
+    answer: "Pasterizacija je postupak pri konzerviranju namirnica, pri kom se proizvod izlaže temperaturi od 72°C u trajanju od 15 sekundi, posle čega sledi brzo hlađenje na 5°C. Na ovaj način se najmanje gube hranljivi sastojci.",
+    factCheck: "Ovo je standardna definicija i postupak pasterizacije, razvijen od strane Luja Pastera.",
+    sources: ["Udžbenici iz tehnologije hrane."],
+    category: 'Ishrana',
+    icon: 'TestTube2'
+  },
+  {
+    id: 39,
+    question: "Dokazana karcinogenost vazduha životne sredine objašnjava se sadržajem sledećih zagađujućih materija u vazduhu:",
+    answer: "Sve navedene materije: suspendovane čestice, sumpor-dioksid, policiklični aromatični ugljovodonici, olovo, kadmijum, živa, arsen, azot-dioksid i benzen doprinose karcinogenosti.",
+    factCheck: "Sve navedene supstance su poznate kao karcinogeni ili supstance koje potencijalno doprinose karcinogenosti, ali su najznačajniji policiklični aromatični ugljovodonici i teški metali.",
+    sources: ["Svetska zdravstvena organizacija (WHO).", "IARC klasifikacija karcinogena.", "Udžbenici iz higijene životne sredine."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 40,
+    question: "Ruža vetrova predstavlja:",
+    answer: "Grafički prikaz učestalosti javljanja pojedinih vetrova za duži niz godina ili određeni period u posmatranom području.",
+    factCheck: "Definicija je tačna i predstavlja standardni meteorološki pojam.",
+    sources: ["Udžbenici iz meteorologije i zaštite životne sredine."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 41,
+    question: "Za zagađujuću materiju PM2.5 u vazduhu životne sredine postoji definisana granična vrednost samo na godišnjem nivou?",
+    answer: "Netačno. Postoje definisane granične vrednosti i na godišnjem i na dnevnom nivou.",
+    factCheck: "Nacionalni pravilnici, kao i smernice SZO, definišu granične vrednosti za PM2.5 na oba vremenska nivoa.",
+    sources: ["Pravilnik o uslovima za monitoring kvaliteta vazduha.", "Smernice SZO za kvalitet vazduha."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 42,
+    question: "Razmak između prednje ivice sedalnog dela školske stolice i prednje ivice školske klupe zove se:",
+    answer: "Distancija.",
+    factCheck: "Ovo je standardni termin u ergonomiji školskog nameštaja.",
+    sources: ["Priručnici iz higijene škole i medicine rada."]
+    , category: 'Urbanizam', icon: 'School'
+  },
+  {
+    id: 43,
+    question: "Indirektan uticaj buke iz životne sredine na zdravlje ljudi može se ispoljiti:",
+    answer: "Učestalim oboljevanjem od akutnog infarkta miokarda i poremećajem ravnoteže. Oba odgovora su tačna.",
+    factCheck: "Buka ima indirektan uticaj na zdravlje kroz stres, poremećaje spavanja i povećanje rizika od kardiovaskularnih bolesti, a poremećaji ravnoteže mogu biti povezani sa izlaganjem ekstremno visokim nivoima buke.",
+    sources: ["Izveštaji SZO o uticaju buke na zdravlje.", "Stručna literatura iz medicine rada."]
+    , category: 'Higijena', icon: 'FlaskConical'
+  },
+  {
+    id: 44,
+    question: "Fotokoeficijent predstavlja:",
+    answer: "Odnos ukupne površine zastakljenog dela prozora (Pz) i površine poda (Pp). Formula: Fk = Pz/Pp.",
+    factCheck: "Ovo je tačna definicija fotokoeficijenta, standardnog pokazatelja prirodnog osvetljenja u prostoriji.",
+    sources: ["Srpski standard SRPS U.C9.100.", "Udžbenici iz arhitektonske fizike."]
+    , category: 'Urbanizam', icon: 'School'
+  },
+  {
+    id: 45,
+    question: "Najznačajniji izvor gasova sa efektom staklene bašte je:",
+    answer: "Proizvodnja energije.",
+    factCheck: "Prema globalnim podacima, proizvodnja električne energije i toplote najveći je izvor emisija gasova sa efektom staklene bašte, iako transport, industrija i poljoprivreda takođe imaju značajan doprinos.",
+    sources: ["Izveštaji IPCC (Međuvladinog panela o klimatskim promenama)."]
+    , category: 'Životna Sredina', icon: 'Trees'
+  },
+  {
+    id: 46,
+    question: "Nabrojati najmanje dve fitohemikalije:",
+    answer: "Karotenoidi, flavonoidi, terpeni, resveratrol.",
+    factCheck: "Ovo su sve primeri fitohemikalija, bioaktivnih jedinjenja u biljkama.",
+    sources: ["Udžbenici iz nutricionizma i fitoterapije."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 47,
+    question: "Koja od navedenih namirnica nije bogata pantotenskom kiselinom?",
+    answer: "Jagode. Iznutrice, kravlje mleko i brokoli su dobri izvori pantotenske kiseline (vitamina B5).",
+    factCheck: "Jagode sadrže vitamin C, ali nisu značajan izvor pantotenske kiseline.",
+    sources: ["Baze podataka o nutritivnom sastavu hrane."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 48,
+    question: "Koliko treba da bude zastupljenost voća prema piramidi ishrane?",
+    answer: "10-15%.",
+    factCheck: "Ovo je preporuka u skladu sa klasičnim modelima piramide ishrane.",
+    sources: ["Modeli piramide ishrane."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 49,
+    question: "Vrsta gljivice Aspergillus raste na žitaricama i orašastim plodovima. Njen mikotoksin Aflatoksin B1 se prema IARC klasifikaciji može svrstati u:",
+    answer: "Grupu 1 (Dokazani kancerogen za humanu populaciju).",
+    factCheck: "Aflatoksin B1 je u IARC klasifikaciji svrstan u Grupu 1, što označava da postoje dovoljno dokaza o karcinogenosti za ljude.",
+    sources: ["International Agency for Research on Cancer (IARC).", "Uredba o maksimalno dozvoljenim količinama zagađujućih materija u hrani."]
+    , category: 'Ishrana', icon: 'TestTube2'
+  },
+  {
+    id: 50,
+    question: "Koji odgovor nije tačan u vezi sa FBDG?",
+    answer: "FBDG moraju da budu uzrasno specifične. (Netačno)",
+    factCheck: "FBDG (Food-Based Dietary Guidelines) su preporuke za opštu populaciju, ali ne moraju biti specifične za uzrast, dok se uzrasne preporuke daju u okviru drugih dokumenata.",
+    sources: ["WHO preporuke za ishranu.", "Nacionalni vodiči za ishranu."]
+    , category: 'Ishrana', icon: 'BookCheck'
+  },
+  {
+    id: 51,
+    question: "Bulimija predstavlja poremećaj u ishrani za koji nije karakteristično:",
+    answer: "Pacijenti imaju nizak BMI i spadaju u grupu tesko pothranjenih. (Netačno)",
+    factCheck: "Pacijenti sa bulimijom najčešće imaju fiziološku težinu, dok je nizak BMI karakterističan za anoreksiju nervozu.",
+    sources: ["DSM-5 klasifikacija mentalnih poremećaja.", "Medicinski udžbenici iz psihijatrije."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 52,
+    question: "Navesti liposolubilne vitamine:",
+    answer: "A, D, E, K.",
+    factCheck: "Tačno. To su vitamini rastvorljivi u mastima.",
+    sources: ["Udžbenici iz biohemije i nutricionizma."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 53,
+    question: "Najveći rizik od bolesti nebezbedne hrane potiče od prisustva:",
+    answer: "Mikrobioloških opasnosti.",
+    factCheck: "Mikrobiološke opasnosti (bakterije, virusi, paraziti) su najčešći uzročnici bolesti koje se prenose hranom.",
+    sources: ["Izveštaji SZO i EFSA."]
+    , category: 'Ishrana', icon: 'TestTube2'
+  },
+  {
+    id: 54,
+    question: "Redovna fizička aktivnost smanjuje rizik za nastanak frakture kuka kod starih osoba za:",
+    answer: "46%.",
+    factCheck: "Ovaj podatak je u skladu sa studijama koje su istraživale uticaj fizičke aktivnosti na gustinu kostiju i rizik od fraktura.",
+    sources: ["Meta-analize studija o osteoporozi i fizičkoj aktivnosti."]
+    , category: 'Ishrana', icon: 'Footprints'
+  },
+  {
+    id: 55,
+    question: "Vrednost BMI od 16,8 spada u:",
+    answer: "Pothranjenost II stepena.",
+    factCheck: "Prema klasifikaciji SZO, BMI od 16.0 do 16.99 spada u II stepen pothranjenosti.",
+    sources: ["Klasifikacija indeksa telesne mase (BMI) SZO."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 56,
+    question: "Orijentacija ugljenika oko dvostrukih veza određuje:",
+    answer: "Cis i trans prostornu konfiguraciju masnih kiselina.",
+    factCheck: "Ovo je tačna hemijska definicija cis i trans izomera masnih kiselina.",
+    sources: ["Udžbenici iz organske hemije i biohemije."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 57,
+    question: "Veći rizik za komorbiditete nosi:",
+    answer: "Androidna (centralna) gojaznost.",
+    factCheck: "Androidna gojaznost, gde se masno tkivo nakuplja u predelu stomaka, povezana je sa većim rizikom od metaboličkih poremećaja i kardiovaskularnih bolesti u odnosu na ginoidnu gojaznost.",
+    sources: ["Medicinski udžbenici iz endokrinologije."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 58,
+    question: "Šta označava SDU:",
+    answer: "Sigurnosni Dnevni Unos. To je najmanja neophodna količina proteina potrebna organizmu za održavanje azotnog bilansa.",
+    factCheck: "Ovo je definicija SDU u nutricionizmu.",
+    sources: ["Udžbenici iz nutricionizma."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 59,
+    question: "Usvajanje gvožđa u ljudskom organizmu je bolje uz:",
+    answer: "Vitamin C.",
+    factCheck: "Vitamin C (askorbinska kiselina) poboljšava apsorpciju ne-hem gvožđa iz hrane.",
+    sources: ["Stručna literatura o metabolizmu gvožđa.", "Udžbenici iz nutricionizma."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 60,
+    question: "Merenjem debljine kožnih nabora dobijamo podatak o:",
+    answer: "Debljini potkožnog masnog tkiva.",
+    factCheck: "Merenje kožnih nabora je antropometrijska metoda za procenu količine potkožnog masnog tkiva.",
+    sources: ["Antropometrijski standardi."]
+    , category: 'Ishrana', icon: 'Footprints'
+  },
+  {
+    id: 61,
+    question: "Ekološki pristup u razjašnjavanju nastanka bolesti uključuje:",
+    answer: "Domaćina, agens i sredinu.",
+    factCheck: "Ovo je klasični epidemiološki model koji se koristi za analizu nastanka bolesti.",
+    sources: ["Udžbenici iz epidemiologije i javnog zdravlja."]
+    , category: 'Higijena', icon: 'FlaskConical'
+  },
+  {
+    id: 62,
+    question: "Zaokruži tačnu tvrdnju o zagađujućim materijama:",
+    answer: "Čađ, sumporni oksidi, CO, CO2 i ugljovodonici spadaju u osnovne zagađujuće materije.",
+    factCheck: "Ova lista odgovara uobičajenoj klasifikaciji osnovnih (primarnih) zagađujućih materija u vazduhu.",
+    sources: ["Udžbenici iz zaštite životne sredine."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 63,
+    question: "Potrošnja vode od 250l/st/dan predstavlja potrošnju 'ekvivalentnog stanovnika'?",
+    answer: "Potrošnja vode od 250l/st/dan predstavlja potrošnju „ekvivalentnog stanovnika“.",
+    factCheck: "Vrednost potrošnje vode po ekvivalentnom stanovniku varira, ali ova vrednost se često koristi u urbanističkom planiranju. Uputstvo ukazuje na to da je ovo tačan odgovor.",
+    sources: ["Stručna literatura iz vodoprivrede i urbanizma."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 64,
+    question: "Kojih pet boja su karakteristične za tokove medicinskog otpada?",
+    answer: "Crna – komunalni otpad. Žuta – infektivni i potencijalni infektivni otpad. Ljubičasta – citotoksični otpad. Crvena – hemijski i farmaceutski otpad. Braon – patoanatomski otpad.",
+    factCheck: "Ova klasifikacija boja se koristi u propisima o upravljanju medicinskim otpadom.",
+    sources: ["Pravilnik o upravljanju medicinskim otpadom."]
+    , category: 'Higijena', icon: 'FlaskConical'
+  },
+  {
+    id: 65,
+    question: "Nakon poplave je izvršena sanacija terena i čišćenje bunara. Analizom je utvrđen hlori broj od 1,3. Kojom količinom aktivnog hlora (po 1 l vode) je potrebno izvršiti dezinfekciju vode bunara?",
+    answer: "1,8 mg.",
+    factCheck: "Preporuka za dezinfekciju bunara nakon poplave obično podrazumeva dozu aktivnog hlora od 1,8 mg po litru vode, a ovo je u skladu sa datim informacijama.",
+    sources: ["Uputstva Instituta za javno zdravlje za sanaciju bunara."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 66,
+    question: "Osvetljenost pojedinih delova zdravstvene ustanove treba da iznosi:",
+    answer: "Ostava 60 Lx, čekaonica 120 Lx, bolesnička soba kod kreveta 250 Lx, laboratorija 500 Lx, operacione sale 1000 Lx.",
+    factCheck: "Ovo su preporučene vrednosti osvetljenosti za različite delove zdravstvenih ustanova.",
+    sources: ["Pravilnici o tehničkim uslovima i standardima za zdravstvene ustanove."]
+    , category: 'Urbanizam', icon: 'Building'
+  },
+  {
+    id: 67,
+    question: "Prisustvo mikroorganizama Pseudomonas aeruginosa u vodi za piće vodovodnog sistema je:",
+    answer: "Nije dozvoljeno i predstavlja opasnost po zdravlje osetljive populacije.",
+    factCheck: "Pseudomonas aeruginosa je uslovno patogena bakterija koja je u vodi za piće neprihvatljiva i predstavlja rizik, posebno za imunokompromitovane osobe.",
+    sources: ["Pravilnik o higijenskoj ispravnosti vode za piće."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 68,
+    question: "Uzorak vode uzet na bakteriološku analizu mora stići u laboratoriju najkasnije za:",
+    answer: "6 sati.",
+    factCheck: "Ovo je standardni rok za dostavljanje uzorka kako bi rezultati bili validni.",
+    sources: ["Standardi za uzorkovanje vode.", "Uputstva laboratorija za mikrobiologiju."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 69,
+    question: "Koju količinu aktivnog hlora sadrži kaporit?",
+    answer: "70%.",
+    factCheck: "Kaporit (kalcijum hipohlorit) sadrži oko 70% aktivnog hlora, dok hloramin sadrži 25%, što je česta greška.",
+    sources: ["Hemijski priručnici.", "Prezentacija 5.V.1, ako je relevantno za kurikulum."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 70,
+    question: "Centralni način vodosnabdevanja je javno snabdevanje stanovništva vodom za piće koje podrazumeva:",
+    answer: "Više od 5 domaćinstava, odnosno više od 20 stanovnika.",
+    factCheck: "Ova definicija se koristi u zakonskim propisima za klasifikaciju javnih vodovoda.",
+    sources: ["Zakon o vodama."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 71,
+    question: "Koja od navedenih namirnica nije dobar izvor vitamina B12?",
+    answer: "Zeleno lisnato povrće. Vitamin B12 se nalazi isključivo u namirnicama životinjskog porekla.",
+    factCheck: "Ovo je tačna informacija, budući da se vitamin B12 sintetiše samo u mikroorganizmima i nalazi u životinjskom tkivu.",
+    sources: ["Udžbenici iz nutricionizma.", "Baze podataka o nutritivnom sastavu hrane."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 72,
+    question: "Količina rezidualnog hlora u pijaćoj vodi treba da bude:",
+    answer: "0,5 mg/L.",
+    factCheck: "Maksimalna dozvoljena koncentracija slobodnog rezidualnog hlora je 0,5 mg/L, dok je minimalna preporučena 0,2 mg/L.",
+    sources: ["Pravilnik o higijenskoj ispravnosti vode za piće."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 73,
+    question: "Napiši klasifikaciju stanja uhranjenosti (sa graničnim vrednostima) na osnovu BMI:",
+    answer: "< 16 = 3. stepen pothranjenosti; 16-16,9 = 2. stepen pothranjenosti; 17,0-18,4 = 1. stepen pothranjenosti; 18,5-24,9 = fiziološka uhranjenost; 25,0-29,9 = pregojaznost; 30,0-34,9 = 1. stepen gojaznosti; 35,0-39,9 = 2. stepen gojaznosti; >= 40 = 3. stepen gojaznosti.",
+    factCheck: "Ovo je tačna klasifikacija stanja uhranjenosti prema Svetskoj zdravstvenoj organizaciji (SZO).",
+    sources: ["Klasifikacija SZO.", "Udžbenici iz nutricionizma."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 74,
+    question: "Najčešći bakterijski uzročnici bolesti koje se prenose hranom su:",
+    answer: "Salmonella, Campylobacter i E. Coli.",
+    factCheck: "Prema podacima SZO, ove tri vrste bakterija su najčešći uzročnici bolesti koje se prenose hranom.",
+    sources: ["Izveštaji SZO.", "Evropska agencija za bezbednost hrane (EFSA)."]
+    , category: 'Ishrana', icon: 'TestTube2'
+  },
+  {
+    id: 75,
+    question: "Zaokruži tačan odgovor: Obim struka veći od 88cm kod žene i od 102cm kod muškarca predstavlja visok rizik za nastanak metaboličkih poremećaja.",
+    answer: "Tačno. Obim struka veći od 88cm kod žene i od 102cm kod muškarca predstavlja visok rizik za nastanak metaboličkih poremećaja. Obim struka veći od 80cm kod žene i 94cm kod muškarca predstavlja umereni rizik.",
+    factCheck: "Ovo su standardne granične vrednosti za procenu rizika od metaboličkih bolesti.",
+    sources: ["SZO preporuke.", "Kliničke smernice."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 76,
+    question: "Prema piramidi ishrane, koliko treba da bude procentualno učešće mleka i mlečnih proizvoda?",
+    answer: "10%.",
+    factCheck: "Ovo je uobičajen procenat u klasičnim modelima piramide ishrane.",
+    sources: ["Modeli piramide ishrane."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 77,
+    question: "Debljina kožnih nabora kod odrasle osobe određuje se na:",
+    answer: "Četiri mesta sa desne strane tela.",
+    factCheck: "Ovo je standardna procedura u antropometrijskim merenjima.",
+    sources: ["Antropometrijski standardi."]
+    , category: 'Ishrana', icon: 'Footprints'
+  },
+  {
+    id: 78,
+    question: "100g ugljenih hidrata sagorevanjem daje 4.1 kcal. Tačno ili netačno?",
+    answer: "Netačno. Sagorevanjem 1g ugljenih hidrata dobija se 4.1 kcal.",
+    factCheck: "Ovo je tačna vrednost energetske gustine ugljenih hidrata, definisana kao 4 kcal/g ili 17 kJ/g.",
+    sources: ["Udžbenici iz nutricionizma i biohemije."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 79,
+    question: "Unakrsno zagađenje hrane je prenos mikroorganizama jedne hrane na drugu ili sa kontaminiranog pribora, opreme, površina i/ili osoblja na hranu. Tačno ili netačno?",
+    answer: "Tačno.",
+    factCheck: "Ovo je tačna definicija unakrsnog zagađenja, koje predstavlja ključni faktor rizika za bezbednost hrane.",
+    sources: ["Higijena hrane, priručnici."]
+    , category: 'Ishrana', icon: 'ShieldCheck'
+  },
+  {
+    id: 80,
+    question: "Energetske potrebe u trećem trimestru trudnoće se uvećavaju dnevno za:",
+    answer: "285 kcal.",
+    factCheck: "Ova vrednost je preporučena od strane SZO i drugih organizacija za ishranu.",
+    sources: ["Preporuke SZO za ishranu trudnica."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 81,
+    question: "Kako se individualno mogu izračunati potrebe u dijetnim vlaknima?",
+    answer: "15g / 1000kcal Ep.",
+    factCheck: "Ovo je preporučeni odnos za unos dijetnih vlakana, gde je Ep dnevna energetska potrošnja.",
+    sources: ["Udžbenici iz nutricionizma."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 82,
+    question: "Koliko je potrebno odrasloj ženi dnevno hranom da unese gvožđa?",
+    answer: "18 mg.",
+    factCheck: "Preporučena dnevna doza gvožđa za odraslu ženu u reproduktivnom dobu je 18 mg.",
+    sources: ["Pravilnici o dnevnim potrebama u ishrani."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 83,
+    question: "Triptofan spada u:",
+    answer: "Esencijalnu amino kiselinu.",
+    factCheck: "Triptofan je jedna od devet esencijalnih aminokiselina koje organizam ne može da sintetiše.",
+    sources: ["Udžbenici iz biohemije."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 84,
+    question: "Koja je razlika između 'cis' i 'trans' masnih kiselina?",
+    answer: "Prostorna konfiguracija oko dvostruke veze.",
+    factCheck: "Ovo je tačna definicija razlike između cis i trans masnih kiselina.",
+    sources: ["Udžbenici iz organske hemije."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 85,
+    question: "Koliki je preporučen dnevni unos za kuhinjsku so, za odraslu zdravu osobu?",
+    answer: "5 g.",
+    factCheck: "Svetska zdravstvena organizacija (SZO) preporučuje da dnevni unos soli ne prelazi 5 g.",
+    sources: ["Preporuke SZO."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 86,
+    question: "Napisati formulu za ITM po Lorenzu za muškarca:",
+    answer: "ITM = TV (cm) – 100 – ((TV(cm) – 150)/4).",
+    factCheck: "Ovo je formula za izračunavanje idealne telesne mase po Lorenzu za muškarce.",
+    sources: ["Udžbenici iz higijene i nutricionizma."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 87,
+    question: "Šta označavaju skraćenice BM i BMI?",
+    answer: "BM – Bazalni metabolizam, energija neophodna za održavanje osnovnih telesnih funkcija. BMI – Body Mass Index, odnos stvarne telesne mase i kvadrata telesne visine.",
+    factCheck: "Ovo su tačne definicije bazalnog metabolizma i indeksa telesne mase.",
+    sources: ["Udžbenici iz fiziologije i nutricionizma."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 88,
+    question: "Karakteristike zrele ličnosti su:",
+    answer: "Sposobnost da samostalno donosi odluke i da realno procenjuje sopstvene snage. Takođe, postojanost, izdržljivost, sposobnost da istraje, bez obzira na neugodnosti, neuspeh i lišavanja.",
+    factCheck: "Ovo su sve karakteristike zrele ličnosti u psihologiji.",
+    sources: ["Udžbenici iz psihologije ličnosti."]
+    , category: 'Higijena', icon: 'Users'
+  },
+  {
+    id: 89,
+    question: "Koja je formula za izračunavanje idealne telesne mase za žene po Lorenzu?",
+    answer: "ITM = TV (cm) - 100 - ((TV (cm) - 150)/2,5).",
+    factCheck: "Ovo je tačna formula po Lorenzu za žene.",
+    sources: ["Udžbenici iz higijene i nutricionizma."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 90,
+    question: "Merenjem debljine kožnih nabora dobijamo podatak o:",
+    answer: "Procentu masnog tkiva u organizmu.",
+    factCheck: "Iako se direktno meri debljina potkožnog masnog tkiva, krajnji cilj je procena procenta masnog tkiva u telu.",
+    sources: ["Antropometrijski standardi.", "Priručnici za procenu telesnog sastava."]
+    , category: 'Ishrana', icon: 'Footprints'
+  },
+  {
+    id: 91,
+    question: "Granične vrednosti za predgojaznost na osnovu relativne telesne mase:",
+    answer: "Umerena gojaznost je 110-119%.",
+    factCheck: "Ovo je jedna od klasifikacija uhranjenosti bazirana na relativnoj telesnoj masi.",
+    sources: ["Stručna literatura iz medicine."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 92,
+    question: "Nutritivni izvori ne-hem gvožđa su:",
+    answer: "Zeleno lisnato povrće i proizvodi od celog zrna pšenice.",
+    factCheck: "Ne-hem gvožđe se nalazi u namirnicama biljnog porekla.",
+    sources: ["Udžbenici iz nutricionizma.", "Vodiči za ishranu."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 93,
+    question: "Namirnice sa niskim sadržajem kuhinjske soli (netačan odgovor):",
+    answer: "Hleb i peciva.",
+    factCheck: "Hleb i peciva obično sadrže značajnu količinu soli.",
+    sources: ["Baze podataka o nutritivnom sastavu hrane."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 94,
+    question: "Metode ankete ishrane mogu biti:",
+    answer: "Kvantitativno (retrospektivna) i kvalitativno (prospektivna).",
+    factCheck: "Metode ankete ishrane se dele na retrospektivne i prospektivne, koje mogu biti kvantitativne ili kvalitativne.",
+    sources: ["Udžbenici iz nutricionizma.", "Metodologija istraživanja ishrane."]
+    , category: 'Ishrana', icon: 'TestTube2'
+  },
+  {
+    id: 95,
+    question: "Koja od navedenih tvrdnji je netačna?",
+    answer: "Dijetna vlakna u ishrani povećavaju digestibilnost hrane.",
+    factCheck: "Dijetna vlakna zapravo smanjuju digestibilnost nekih nutrijenata, ali su korisna za zdravlje digestivnog trakta.",
+    sources: ["Udžbenici iz nutricionizma."]
+    , category: 'Ishrana', icon: 'Utensils'
+  },
+  {
+    id: 96,
+    question: "U vrhu piramide fizičke aktivnosti se nalazi:",
+    answer: "Sedentaran način života (gledanje TV, igranje igrica, rad za računarom...).",
+    factCheck: "Vrh piramide predstavlja aktivnosti koje treba smanjiti na minimum.",
+    sources: ["Modeli piramide fizičke aktivnosti."]
+    , category: 'Ishrana', icon: 'Pyramid'
+  },
+  {
+    id: 97,
+    question: "Holesterol kao sterolno jedinjenje se nalazi:",
+    answer: "Isključivo u namirnicama životinjskog porekla.",
+    factCheck: "Biljke sadrže fitosterole, ali ne holesterol.",
+    sources: ["Udžbenici iz biohemije i nutricionizma."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 98,
+    question: "Smanjenje konzumacije joda u ishrani može da doprinese nastanku:",
+    answer: "Hipotireoidizma, zastoja u rastu kod dece i miksedema.",
+    factCheck: "Nedostatak joda dovodi do smanjene funkcije štitne žlezde i povezanih oboljenja.",
+    sources: ["Medicinski udžbenici iz endokrinologije."]
+    , category: 'Ishrana', icon: 'Beef'
+  },
+  {
+    id: 99,
+    question: "Najčešći uzročnik bolesti usled nebezbedne hrane je:",
+    answer: "Salmonella.",
+    factCheck: "Salmonela je jedan od najčešćih uzročnika bakterijskih trovanja hranom.",
+    sources: ["Izveštaji SZO."]
+    , category: 'Ishrana', icon: 'TestTube2'
+  },
+  {
+    id: 100,
+    question: "Mikotoksini ili toksini plesni su:",
+    answer: "Aflatoksin, Zearalenon, Ohratoksin, Citotoksin i Amatoksin.",
+    factCheck: "Ovo su sve primeri mikotoksina, toksičnih supstanci koje proizvode plesni.",
+    sources: ["Udžbenici iz higijene hrane i toksikologije."]
+    , category: 'Ishrana', icon: 'TestTube2'
+  },
+  {
+    id: 101,
+    question: "Dopuni rečenicu: oksidativni stres je...",
+    answer: "Oksidativni stres je složen mehanizam prooksidativne i antioksidativne interakcije koji rezultuje prevagom prooksidantnog sistema sa sledstvenim oštećenjem i disfunkcijom bioloških struktura.",
+    factCheck: "Ovo je tačna definicija oksidativnog stresa.",
+    sources: ["Udžbenici iz biohemije i patofiziologije."]
+    , category: 'Higijena', icon: 'FlaskConical'
+  },
+  {
+    id: 102,
+    question: "Atmosferska voda predstavlja:",
+    answer: "Izvor koji je u momentu snabdevanja primarno sterilan, koji se zagadi pri prikupljanju u cisternama i koji se preporučuje za navodnjavanje.",
+    factCheck: "Atmosferska voda je u prirodi čista, ali se lako zagađuje pri prikupljanju.",
+    sources: ["Udžbenici iz higijene vode i životne sredine."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 103,
+    question: "Šta je rezidualni hlor?",
+    answer: "Rezidualni hlor je količina hlora koja ostaje u vodi nakon završene hlorinacije. Normalne vrednosti rezidualnog hlora su ≤ 0,5 mg/L.",
+    factCheck: "Ovo je tačna definicija i preporučena vrednost za rezidualni hlor u pijaćoj vodi.",
+    sources: ["Pravilnik o higijenskoj ispravnosti vode za piće."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 104,
+    question: "Nalaz Bacillus spp. u vodi za piće predstavlja:",
+    answer: "Pokazatelj neadekvatnog postupka prečišćavanja vode za piće.",
+    factCheck: "Prisustvo bakterija roda Bacillus ukazuje na kontaminaciju tla i neefikasnu dezinfekciju.",
+    sources: ["Udžbenici iz mikrobiologije vode."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 105,
+    question: "Kako se obavlja uzimanje uzorka vode za piće za utvrđivanje fizičko-hemijske ispravnosti?",
+    answer: "Označiti bocu sa uzorkom, a zatim otvoriti slavinu da voda teče pod mlazom do isteka 5 minuta. Za fizičko-hemijsku analizu se koristi hemijski čista staklena ili PVC boca, zapremine 1000 ml. Bocu isprati 3 puta, a zatim je napuniti gotovo do vrha. Uzorak dostaviti u laboratoriju u toku istog dana na temperaturi 5 ± 3°C.",
+    factCheck: "Ovo je standardna procedura za uzorkovanje vode za fizičko-hemijsku analizu.",
+    sources: ["Standardi za uzorkovanje vode.", "Uputstva laboratorija."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 106,
+    question: "Kojom bojom se karakteristično označava farmaceutski otpad?",
+    answer: "Crvenom.",
+    factCheck: "Crvena boja se koristi za obeležavanje hemijskog i farmaceutskog otpada.",
+    sources: ["Pravilnik o upravljanju medicinskim otpadom."]
+    , category: 'Higijena', icon: 'FlaskConical'
+  },
+  {
+    id: 107,
+    question: "Dva najznačajnija klimatska elementa su:",
+    answer: "Temperatura i padavine.",
+    factCheck: "Ovo su dva najvažnija elementa koji definišu klimu nekog područja.",
+    sources: ["Udžbenici iz meteorologije."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 108,
+    question: "Pravilnikom normirana vrednost za otvorni ugao svetla je:",
+    answer: "25%.",
+    factCheck: "Ovo je granična vrednost za otvorni ugao svetla u pravilniku o tehničkim uslovima za prirodno osvetljenje.",
+    sources: ["Pravilnik o tehničkim merama za prirodno osvetljenje stambenih zgrada."]
+    , category: 'Urbanizam', icon: 'School'
+  },
+  {
+    id: 109,
+    question: "Dezinfekcija vode za piće može da ima za posledicu i stvaranje ________ koji mogu štetno delovati na čoveka i životnu sredinu.",
+    answer: "Razgradnih produkata dezinfekcionih sredstava.",
+    factCheck: "Ovo je tačan odgovor. Ovi nusprodukti mogu biti opasni po zdravlje.",
+    sources: ["Udžbenici iz higijene vode."]
+    , category: 'Voda', icon: 'Droplets'
+  },
+  {
+    id: 110,
+    question: "Sekundarne zagađujuće materije u vazduhu nastaju reakcijom:",
+    answer: "Primarnih zagađujućih materija.",
+    factCheck: "Sekundarni zagađivači nastaju reakcijom primarnih zagađivača sa drugim komponentama atmosfere, često pod uticajem sunčeve svetlosti.",
+    sources: ["Udžbenici iz zaštite životne sredine."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 111,
+    question: "Globalno posmatrano, među vodećim uzrocima smrti koji se pripisuju zagađenju vazduha su:",
+    answer: "Bolesti kardiovaskularnog sistema.",
+    factCheck: "Podaci SZO pokazuju da je najveći broj smrti povezan sa zagađenjem vazduha uzrokovan bolestima srca i krvnih sudova.",
+    sources: ["Izveštaji SZO o globalnom zagađenju vazduha."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 112,
+    question: "Gasovi sa efektom 'staklene bašte' (netačni odgovori):",
+    answer: "SO, PM2,5, PM10.",
+    factCheck: "SO (sumporni oksidi), PM2,5 i PM10 su zagađivači vazduha, ali ne spadaju u gasove sa efektom staklene bašte. To su CO2, CH4, N2O, itd.",
+    sources: ["Udžbenici iz ekologije i zaštite životne sredine."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 113,
+    question: "Da li je prizemni ozon zagađujuća materija u vazduhu životne sredine?",
+    answer: "Da.",
+    factCheck: "Prizemni (troposferski) ozon je sekundarni zagađivač vazduha i štetan je za zdravlje ljudi i ekosisteme.",
+    sources: ["Smernice SZO za kvalitet vazduha."]
+    , category: 'Vazduh', icon: 'Wind'
+  },
+  {
+    id: 114,
+    question: "Stohastički (slučajni) efekti zračenja su:",
+    answer: "Za koje ne postoji donji prag doze.",
+    factCheck: "Stohastički efekti (kao što je karcinom) nemaju prag, što znači da i najmanja doza zračenja nosi određeni rizik.",
+    sources: ["Udžbenici iz radiologije i zaštite od zračenja."]
+    , category: 'Životna Sredina', icon: 'Radiation'
+  },
+  {
+    id: 115,
+    question: "Distancija školske klupe predstavlja:",
+    answer: "Udaljenost prednje ivice sedišta od unutrašnje ivice pulta.",
+    factCheck: "Ovo je standardna definicija distance u ergonomiji školskog nameštaja.",
+    sources: ["Priručnici iz higijene škole i medicine rada."]
+    , category: 'Urbanizam', icon: 'School'
+  }
+];
+
+
+// --- Komponente ---
+
+// Mapa za dinamičko renderovanje ikonica
+const iconMap = {
+  Droplets: Droplets,
+  Wind: Wind,
+  Building: Building,
+  School: School,
+  Beef: Beef,
+  Pyramid: Pyramid,
+  ShieldCheck: ShieldCheck,
+  TestTube2: TestTube2,
+  Users: Users,
+  Trees: Trees,
+  Footprints: Footprints,
+  Radiation: Radiation,
+  FlaskConical: FlaskConical,
+  Utensils: Utensils,
+  BookCheck: BookCheck,
+};
+
+/**
+ * QuestionCard komponenta
+ * Prikazuje jednu karticu sa pitanjem. Klikom se rotira i prikazuje odgovor.
+ * Koristi Framer Motion za animacije.
+ */
+const QuestionCard = ({ item }) => {
+  const [isFlipped, setIsFlipped] = useState(false);
+  const Icon = iconMap[item.icon] || BookCheck; // Default ikona ako ne postoji
+
+  return (
+    <div
+      className="w-full h-96 rounded-2xl cursor-pointer"
+      style={{ perspective: '1200px' }}
+      onClick={() => setIsFlipped(!isFlipped)}
+    >
+      <motion.div
+        className="relative w-full h-full"
+        style={{ transformStyle: 'preserve-3d' }}
+        animate={{ rotateY: isFlipped ? 180 : 0 }}
+        transition={{ duration: 0.6, ease: 'easeInOut' }}
+      >
+        {/* Prednja strana kartice (Pitanje) */}
+        <motion.div
+          className="absolute w-full h-full bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 flex flex-col justify-between shadow-lg border border-slate-700"
+          style={{ backfaceVisibility: 'hidden' }}
+        >
+          <div>
+            <div className="flex items-center mb-4">
+              <Icon className="w-8 h-8 mr-4 text-teal-400" />
+              <span className="text-2xl font-bold text-teal-400 opacity-60">
+                {String(item.id).padStart(3, '0')}
+              </span>
+            </div>
+            <h3 className="text-2xl font-bold text-slate-100 mt-4 leading-tight">
+              {item.question}
+            </h3>
+          </div>
+          <div className="flex items-center text-slate-400 self-end">
+            <ChevronsUpDown className="w-5 h-5 mr-2" />
+            <span>Klikni za odgovor</span>
+          </div>
+        </motion.div>
+
+        {/* Zadnja strana kartice (Odgovor) */}
+        <motion.div
+          className="absolute w-full h-full bg-slate-800 rounded-2xl p-6 flex flex-col overflow-y-auto shadow-2xl border border-teal-500/50"
+          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+        >
+          <div className="flex-grow">
+            <p className="text-teal-300 font-semibold">{item.answer}</p>
+            <div className="my-3 border-t border-slate-700"></div>
+            <div className="flex items-start text-slate-300">
+              <TestTube2 className="w-5 h-5 mr-3 mt-1 flex-shrink-0 text-teal-400" />
+              <p><span className="font-bold text-slate-100">Provera činjenica:</span> {item.factCheck}</p>
+            </div>
+            <div className="mt-4">
+              <h4 className="font-bold text-slate-100 mb-2 flex items-center">
+                <BookCheck className="w-5 h-5 mr-2 text-teal-400" />
+                Izvori:
+              </h4>
+              <ul className="space-y-2 text-sm text-slate-400">
+                {item.sources.map((source, index) => (
+                  <li key={index} className="flex items-start">
+                    <LinkIcon className="w-3.5 h-3.5 mr-2 mt-1 flex-shrink-0" />
+                    <span>{source}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+};
+
+/**
+ * Glavna App komponenta
+ * Sadrži naslov, mrežu sa karticama i footer.
+ */
+export default function App() {
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans p-4 sm:p-6 lg:p-8">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+      `}</style>
+
+      <header className="text-center mb-12">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter">
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-teal-300 to-sky-400">
+            Interaktivni Vodič iz Higijene
+          </span>
+        </h1>
+        <p className="text-slate-400 mt-4 max-w-2xl mx-auto">
+          Kliknite na bilo koju karticu da biste otkrili detaljan odgovor, proveru činjenica i relevantne izvore.
+        </p>
+      </header>
+
+      <main>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8 max-w-screen-2xl mx-auto">
+          {faqData.map(item => (
+            <QuestionCard key={item.id} item={item} />
+          ))}
+        </div>
+      </main>
+
+      <footer className="text-center mt-16 text-slate-500 text-sm">
+        <p>Aplikacija kreirana za interaktivno učenje. Svi podaci su informativnog karaktera.</p>
+        <p>&copy; 2025 Interaktivna Platforma</p>
+      </footer>
+    </div>
+  );
+}
